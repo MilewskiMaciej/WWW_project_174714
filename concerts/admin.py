@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Stage, Artist, Concert, LineupSlot, TicketTier
+from .models import Stage, Artist, Concert, LineupSlot, TicketTier, Sponsor
 
 class LineupSlotInline(admin.TabularInline):
     model = LineupSlot
@@ -57,3 +57,9 @@ class TicketTierAdmin(admin.ModelAdmin):
     list_filter = ('concert',)
     search_fields = ('name', 'concert__title')
     list_editable = ('price', 'quantity_available')
+
+@admin.register(Sponsor)
+class SponsorAdmin(admin.ModelAdmin):
+    list_display = ('name', 'cost')
+    search_fields = ('name',)
+    list_editable = ('cost',)

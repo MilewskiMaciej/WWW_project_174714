@@ -81,6 +81,7 @@ class Concert(models.Model):
     is_published = models.BooleanField(default=True, verbose_name="Opublikowany")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Data utworzenia")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Ostatnia aktualizacja")
+    sponsors = models.ManyToManyField('Sponsor', blank=True, related_name="concerts", verbose_name="Sponsorzy wydarzenia")
 
     class Meta:
         verbose_name = "Koncert"
@@ -160,3 +161,20 @@ class TicketTier(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.price} PLN ({self.concert.title})"
+
+class Sponsor(models.Model):
+    name = models.CharField(max_length=100, unique=True, verbose_name="Nazwa sponsora")
+    cost = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        verbose_name="Kwota za sponsora"
+    )
+
+    class Meta:
+        verbose_name = "Sponsor"
+        verbose_name_plural = "Sponsorzy"
+        ordering = ["-cost"]
+
+    def __str__(self):
+        return f"{self.name} ({self.cost} PLN)"

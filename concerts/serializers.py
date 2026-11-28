@@ -1,7 +1,8 @@
 from decimal import Decimal
 from rest_framework import serializers
-from django.contrib.auth.models import User
-from .models import Stage, Artist, Concert, LineupSlot, TicketTier
+from django.utils import timezone
+from .models import Stage, Artist, Concert, LineupSlot, TicketTier, Sponsor
+import datetime
 
 class StageManualSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
@@ -30,6 +31,12 @@ class StageManualSerializer(serializers.Serializer):
         instance.save()
         return instance
 
+
+class SponsorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Sponsor
+        fields = ['id', 'name', 'cost']
+        read_only_fields = ['id']
 
 class StageSerializer(serializers.ModelSerializer):
     class Meta:
@@ -89,26 +96,56 @@ class LineupSlotSerializer(serializers.ModelSerializer):
 
 
 class ConcertSerializer(serializers.ModelSerializer):
-    stage_name = serializers.CharField(source='stage.name', read_only=True)
-    organizer_username = serializers.CharField(source='organizer.username', read_only=True)
+    stage_name = serializers.ReadOnlyField(source='stage.name')
+    organizator_username = serializers.ReadOnlyField(source='organizer.username')
+    sponsors_details = SponsorSerializer(source='sponsors', many=True, read_only=True)
+    sponsors_ids = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Sponsor.objects.all(),
+        source='sponsors',
+        write_only=True,
+        required=False
+    )
     lineup_slots = LineupSlotSerializer(many=True, read_only=True)
     ticket_tiers = TicketTierSerializer(many=True, read_only=True)
+    days_until_concert = serializers.SerializerMethodField()
+    duration_hours = serializers.SerializerMethodField()
 
     class Meta:
         model = Concert
         fields = (
             'id', 'title', 'slug', 'stage', 'stage_name',
-            'organizer', 'organizer_username', 'description',
+            'organizer', 'organizer_username', 'sponsors_details', 'sponsors_ids',
             'start_time', 'end_time', 'status', 'is_published',
+            'days_until_concert', 'duration_hours',
             'lineup_slots', 'ticket_tiers', 'created_at', 'updated_at'
         )
-        read_only_fields = ('id', 'created_at', 'updated_at')
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def get_days_until_concert(self, obj):
+        delta = obj.start_time - timezone.now()
+        return max(0, delta.days)
+
+    def get_duration_hours(self, obj):
+        delta = obj.end_time - obj.start_time
+        return round(delta.total_seconds() / 3600.0, 1)
 
     def validate(self, attrs):
-        start_time = attrs.get('start_time')
-        end_time = attrs.get('end_time')
-        if start_time and end_time and start_time >= end_time:
+        start_time = attrs.get('start_time', getattr(self.instance, 'start_time', None))
+        end_time = attrs.get('end_time', getattr(self.instance, 'end_time', None))
+        stage = attrs.get('stage', getattr(self.instance, 'stage', None))
+        if start_time and end_time:
+            if start_time >= end_time:
+                raise serializers.ValidationError({"end_time": "Koniec rezerwacji musi być późniejszy niż początek."})
+            duration = (end_time - start_time).total_seconds() / 3600
+            if duration < 2.0:
+                raise serializers.ValidationError({"end_time": "Zarezerwowany blok czasowy musi wynosić co najmniej 2 godziny."})
+        if start_time and start_time < timezone.now() + datetime.timedelta(days=7):
             raise serializers.ValidationError({
-                'end_time': "Koniec rezerwacji sceny musi następować po dacie rozpoczęcia."
+                 "start_time": "Rezerwacja sceny musi być dokonana co najmniej 7 dni przez wydarzeniem."
+            })
+        if stage and stage.capacity < 50:
+            raise serializers.ValidationError({
+                "stage": "Ta platforma nie obsługuje rezerwacji dla scen mniejszych niż 50 osób."
             })
         return attrs
