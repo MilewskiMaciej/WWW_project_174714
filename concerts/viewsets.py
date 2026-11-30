@@ -1,0 +1,50 @@
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from django.utils import timezone
+from .models import Concert, Stage
+from .serializers import ConcertSerializer, ConcertListSerializer, StageSerializer
+
+class StageViewSet(viewsets.ModelViewSet):
+    queryset = Stage.objects.all()
+    serializer_class = StageSerializer
+    def destroy(self, request, *args, **kwargs):
+        stage = self.get_object()
+        if stage.concerts.exists():
+            return Response(
+                {"error": "Nie można usunąć sceny, która ma zaplanowane koncerty."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
+class ConcertViewSet(viewsets.ModelViewSet):
+    queryset = Concert.objects.select_related('stage, organizer').prefetch_related('sponsors', 'lineup_slots__artist', 'ticket_tiers').all()
+    def get_serializer_class(self):
+        if self.action in ['list', 'uocoming_highlights']:
+            return ConcertListSerializer
+        return ConcertSerializer
+    
+    @action(detail=False, methods=['get'])
+    def upcoming_highlights(self, request):
+        upcoming = self.get_queryset().filter(
+            start_time__gte=timezone.now(),
+            is_published=True,
+            status='CONFIRMED'
+        ).order_by('start_time')
+        serializer = self.get_serializer(upcoming, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'])
+    def cancel_reservation(self, request, pk=None):
+        concert = self.get_object()
+        if concert.status == 'CANCELLED':
+            return Response({"error": "Ten koncert został już anulowany."}, status=status.HTTP_400_BAD_REQUEST)
+        if concert.status == 'COMPLETED':
+            return Response({"error": "Nie można anulować pomyślnie zakończonego koncertu."}, status=status.HTTP_400_BAD_REQUEST)
+        concert.status = 'CANCELLED'
+        concert.is_published = False
+        concert.save(update_fields=['status', 'is_published', 'updated_at'])
+        return Response({
+            "message": f"Koncert został anulowany.",
+            "status": concert.status
+        }, status=status.HTTP_200_OK)

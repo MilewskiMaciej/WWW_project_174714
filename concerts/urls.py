@@ -1,12 +1,16 @@
-from django.urls import path
-from . import views, api_views
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from . import views, cbv_views
+from .viewsets import StageViewSet, ConcertViewSet
 
 app_name = 'concerts'
 
+router = DefaultRouter()
+router.register(r'stages', StageViewSet, basename='stage')
+router.register(r'concerts', ConcertViewSet, basename='concert')
+
 urlpatterns = [
     path('', views.concert_list, name='concert-list'),
-    path('api/concerts/', api_views.concert_list_create_api, name='api-concert-list'),
-    path('api/concerts/<int:pk>/', api_views.concert_detail_api, name='api-concert-detail'),
-    path('api/stages/', api_views.stage_list_create_api, name='api-stage-list'),
-    path('api/stages/<int:pk>/', api_views.stage_detail_api, name='api-stage-detail'),
+    path('api/v1/summary', cbv_views.StageHubSummaryAPIView.as_view(), name='api-summary'),
+    path('api/v1', include(router.urls)),
 ]

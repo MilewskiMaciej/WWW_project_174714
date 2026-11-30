@@ -149,3 +149,14 @@ class ConcertSerializer(serializers.ModelSerializer):
                 "stage": "Ta platforma nie obsługuje rezerwacji dla scen mniejszych niż 50 osób."
             })
         return attrs
+
+class ConcertListSerializer(serializers.ModelSerializer):
+    stage_name = serializers.ReadOnlyField(source='stage.name')
+    organizer_username = serializers.ReadOnlyField(source='organizer.username')
+    total_sponsors = serializers.IntegerField(source='sponsors.count', read_only=True)
+    class Meta:
+        model = Concert
+        fields = [
+            'id', 'title', 'slug', 'stage_name', 'organizer_username',
+            'start_time', 'end_time', 'status', 'is_published', 'total_sponsors'
+        ]
