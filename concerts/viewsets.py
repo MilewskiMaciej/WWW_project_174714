@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from .models import Concert, Stage
 from .serializers import ConcertSerializer, ConcertListSerializer, StageSerializer
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
 
 class StageViewSet(viewsets.ModelViewSet):
     queryset = Stage.objects.all()
@@ -19,6 +20,7 @@ class StageViewSet(viewsets.ModelViewSet):
 
 class ConcertViewSet(viewsets.ModelViewSet):
     queryset = Concert.objects.select_related('stage, organizer').prefetch_related('sponsors', 'lineup_slots__artist', 'ticket_tiers').all()
+    permission_classes = [IsAuthenticatedOrReadOnly]
     def get_serializer_class(self):
         if self.action in ['list', 'uocoming_highlights']:
             return ConcertListSerializer
@@ -48,3 +50,12 @@ class ConcertViewSet(viewsets.ModelViewSet):
             "message": f"Koncert został anulowany.",
             "status": concert.status
         }, status=status.HTTP_200_OK)
+
+    def perform_create(self, serializer):
+        serializer.save(organizer=self.request.user)
+
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    def my_organized(self, request):
+        my_concerts = self.get_queryset().filter(organizer=request.user).order_by('-start_time')
+        serializer = self.get_serializer(my_concerts, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

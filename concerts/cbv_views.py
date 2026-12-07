@@ -4,6 +4,10 @@ from rest_framework import status
 from django.db.models import Count, Avg
 from django.utils import timezone
 from .models import Concert, Stage, Artist, Sponsor
+from django.contrib.auth.models import User
+from rest_framework import generics
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from .serializers import UserRegistrationSerializer, CurrentUserSerializer
 
 class StageHubSummaryAPIView(APIView):
     def get(self, request):
@@ -21,3 +25,15 @@ class StageHubSummaryAPIView(APIView):
             "total_artists": total_artists,
             "average_sponsorship_cost": round(avg_sponsor_cost, 2)
         }, status=status.HTTP_200_OK)
+
+class UserRegisterView(generics.CreateAPIView):
+    queryset = User.objects.all()
+    serializer_class = UserRegistrationSerializer
+    permission_classes = [AllowAny]
+
+class CurrentUserProfileView(generics.RetrieveUpdateAPIView):
+    serializer_class = CurrentUserSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
