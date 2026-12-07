@@ -1,14 +1,18 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
 from .models import Concert, Stage
 from .serializers import ConcertSerializer, ConcertListSerializer, StageSerializer
 from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
+from django.db.models import Q
+from .permissions import IsAdminOrReadOnly, IsOrganizerOrReadOnly
+
 
 class StageViewSet(viewsets.ModelViewSet):
     queryset = Stage.objects.all()
     serializer_class = StageSerializer
+    permission_classes = [IsAdminOrReadOnly]
     def destroy(self, request, *args, **kwargs):
         stage = self.get_object()
         if stage.concerts.exists():
@@ -19,13 +23,28 @@ class StageViewSet(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 class ConcertViewSet(viewsets.ModelViewSet):
-    queryset = Concert.objects.select_related('stage, organizer').prefetch_related('sponsors', 'lineup_slots__artist', 'ticket_tiers').all()
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    def get_queryset(self):
+        user = self.request.user
+        base_qs = Concert.objects.select_related('stage', 'organizer').prefetch_related(
+            'sponsors', 'lineup_slots__artist', 'ticket_tiers'
+        ).all()
+
+        if user.is_authenticated and user.is_staff:
+            return base_qs
+
+        if user.is_authenticated:
+            return base_qs.filter(Q(is_published=True) | Q(organizer=user))
+
+        return base_qs.filter(is_published=True)
+
     def get_serializer_class(self):
-        if self.action in ['list', 'uocoming_highlights']:
+        if self.action in ['list', 'upcoming_highlights']:
             return ConcertListSerializer
         return ConcertSerializer
-    
+
+    def perform_create(self, serializer):
+        serializer.save(organizer=self.request.user)
+
     @action(detail=False, methods=['get'])
     def upcoming_highlights(self, request):
         upcoming = self.get_queryset().filter(
@@ -51,10 +70,7 @@ class ConcertViewSet(viewsets.ModelViewSet):
             "status": concert.status
         }, status=status.HTTP_200_OK)
 
-    def perform_create(self, serializer):
-        serializer.save(organizer=self.request.user)
-
-    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    @action(detail=False, methods=['get'])
     def my_organized(self, request):
         my_concerts = self.get_queryset().filter(organizer=request.user).order_by('-start_time')
         serializer = self.get_serializer(my_concerts, many=True)
