@@ -38,7 +38,7 @@ class StageManualSerializer(serializers.Serializer):
 class SponsorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sponsor
-        fields = ['id', 'name', 'cost']
+        fields = ['id', 'name', 'sponsorship_amount']
         read_only_fields = ['id']
 
 class StageSerializer(serializers.ModelSerializer):
@@ -100,7 +100,7 @@ class LineupSlotSerializer(serializers.ModelSerializer):
 
 class ConcertSerializer(serializers.ModelSerializer):
     stage_name = serializers.ReadOnlyField(source='stage.name')
-    organizator_username = serializers.ReadOnlyField(source='organizer.username')
+    organizer_username = serializers.ReadOnlyField(source='organizer.username')
     sponsors_details = SponsorSerializer(source='sponsors', many=True, read_only=True)
     sponsors_ids = serializers.PrimaryKeyRelatedField(
         many=True,
@@ -125,11 +125,11 @@ class ConcertSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ['id', 'organizer', 'created_at', 'updated_at']
 
-    def get_days_until_concert(self, obj):
+    def get_days_until_concert(self, obj) -> int:
         delta = obj.start_time - timezone.now()
         return max(0, delta.days)
 
-    def get_duration_hours(self, obj):
+    def get_duration_hours(self, obj) -> float:
         delta = obj.end_time - obj.start_time
         return round(delta.total_seconds() / 3600.0, 1)
 

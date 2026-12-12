@@ -164,7 +164,7 @@ class TicketTier(models.Model):
 
 class Sponsor(models.Model):
     name = models.CharField(max_length=100, unique=True, verbose_name="Nazwa sponsora")
-    cost = models.DecimalField(
+    sponsorship_amount = models.DecimalField(
         max_digits=10,
         decimal_places=2,
         default=0.00,
@@ -174,7 +174,7 @@ class Sponsor(models.Model):
     class Meta:
         verbose_name = "Sponsor"
         verbose_name_plural = "Sponsorzy"
-        ordering = ["-cost"]
+        ordering = ["-sponsorship_amount"]
 
     def __str__(self):
-        return f"{self.name} ({self.cost} PLN)"
+        return f"{self.name} ({self.sponsorship_amount} PLN)"

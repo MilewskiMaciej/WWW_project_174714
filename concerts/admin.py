@@ -60,6 +60,6 @@ class TicketTierAdmin(admin.ModelAdmin):
 
 @admin.register(Sponsor)
 class SponsorAdmin(admin.ModelAdmin):
-    list_display = ('name', 'cost')
+    list_display = ('name', 'sponsorship_amount')
     search_fields = ('name',)
-    list_editable = ('cost',)
+    list_editable = ('sponsorship_amount',)

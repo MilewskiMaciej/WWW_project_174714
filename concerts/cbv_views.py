@@ -8,8 +8,13 @@ from django.contrib.auth.models import User
 from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from .serializers import UserRegistrationSerializer, CurrentUserSerializer
+from drf_spectacular.utils import extend_schema, OpenApiTypes
 
 class StageHubSummaryAPIView(APIView):
+    @extend_schema(
+            summary='Statystyki platformy StageHub',
+            responses={200: OpenApiTypes.OBJECT}
+    )
     def get(self, request):
         now = timezone.now()
         total_concerts = Concert.objects.count()
