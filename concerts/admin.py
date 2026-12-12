@@ -1,5 +1,7 @@
 from django.contrib import admin
-from .models import Stage, Artist, Concert, LineupSlot, TicketTier, Sponsor
+
+from .models import Artist, Concert, LineupSlot, Sponsor, Stage, TicketTier
+
 
 class LineupSlotInline(admin.TabularInline):
     model = LineupSlot

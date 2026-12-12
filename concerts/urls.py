@@ -1,7 +1,8 @@
-from django.urls import path, include
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from . import views, cbv_views
-from .viewsets import StageViewSet, ConcertViewSet
+
+from . import cbv_views, views
+from .viewsets import ConcertViewSet, StageViewSet
 
 app_name = 'concerts'
 

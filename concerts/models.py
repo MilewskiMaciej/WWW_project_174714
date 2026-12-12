@@ -1,7 +1,9 @@
-from django.db import models
 from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
+from django.db import models
+
 
 class Stage(models.Model):
     name = models.CharField(max_length=120, unique=True, verbose_name="Nazwa sceny")

@@ -1,10 +1,12 @@
-from decimal import Decimal
-from rest_framework import serializers
-from django.utils import timezone
-from .models import Stage, Artist, Concert, LineupSlot, TicketTier, Sponsor
 import datetime
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
+from rest_framework import serializers
+
+from .models import Artist, Concert, LineupSlot, Sponsor, Stage, TicketTier
 
 
 class StageManualSerializer(serializers.Serializer):

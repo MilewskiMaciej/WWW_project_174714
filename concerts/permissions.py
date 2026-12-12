@@ -1,5 +1,6 @@
 from rest_framework import permissions
 
+
 class IsAdminOrReadOnly(permissions.BasePermission):
     message = "Tylko administratorzy systemu mogą dodawać sceny koncertowe."
     def has_permission(self, request, view):

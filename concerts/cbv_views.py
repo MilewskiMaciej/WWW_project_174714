@@ -1,14 +1,15 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from django.db.models import Count, Avg
-from django.utils import timezone
-from .models import Concert, Stage, Artist, Sponsor
 from django.contrib.auth.models import User
-from rest_framework import generics
+from django.db.models import Avg
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiTypes, extend_schema
+from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .serializers import UserRegistrationSerializer, CurrentUserSerializer
-from drf_spectacular.utils import extend_schema, OpenApiTypes
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Artist, Concert, Sponsor, Stage
+from .serializers import CurrentUserSerializer, UserRegistrationSerializer
+
 
 class StageHubSummaryAPIView(APIView):
     @extend_schema(

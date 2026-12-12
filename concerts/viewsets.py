@@ -1,19 +1,18 @@
-from rest_framework import viewsets, status, permissions, filters
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from django.utils import timezone
-from .models import Concert, Stage
-from .serializers import ConcertSerializer, ConcertListSerializer, StageSerializer
-from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
-from django.db.models import Q, Count, Sum, Avg
-from .permissions import IsAdminOrReadOnly, IsOrganizerOrReadOnly
 from datetime import timedelta
 from django.db import transaction
+from django.db.models import Avg, Count, Q, Sum
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema, OpenApiResponse
-from .filters import ConcertFilter
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework import filters, permissions, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from .models import Concert, Stage
 from .pagination import StandardResultsSetPagination
+from .permissions import IsAdminOrReadOnly, IsOrganizerOrReadOnly
+from .serializers import ConcertListSerializer, ConcertSerializer, StageSerializer
+
 
 class StageViewSet(viewsets.ModelViewSet):
     queryset = Stage.objects.all()
