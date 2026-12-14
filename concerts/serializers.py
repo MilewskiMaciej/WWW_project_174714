@@ -1,41 +1,10 @@
 import datetime
-from decimal import Decimal
 
-from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Artist, Concert, LineupSlot, Sponsor, Stage, TicketOrder, TicketTier
-
-
-class StageManualSerializer(serializers.Serializer):
-    id = serializers.IntegerField(read_only=True)
-    name = serializers.CharField(required=True, max_length=120)
-    slug = serializers.SlugField(required=True, max_length=140)
-    location = serializers.CharField(required=True, max_length=255)
-    capacity = serializers.IntegerField(min_value=10)
-    hourly_rental_rate = serializers.DecimalField(
-        max_digits=8,
-        decimal_places=2,
-        default=Decimal('0.00'),
-        min_value=Decimal('0.00')
-    )
-    created_at = serializers.DateTimeField(read_only=True)
-
-    def create(self, validated_data):
-        return Stage.objects.create(**validated_data)
-
-    def update(self, instance, validated_data):
-        instance.name = validated_data.get('name', instance.name)
-        instance.slug = validated_data.get('slug', instance.slug)
-        instance.location = validated_data.get('location', instance.location)
-        instance.capacity = validated_data.get('capacity', instance.capacity)
-        instance.hourly_rental_rate = validated_data.get('hourly_rental_rate', instance.hourly_rental_rate)
-        instance.is_indoor = validated_data.get('is_indoor', instance.is_indoor)
-        instance.save()
-        return instance
 
 
 class SponsorSerializer(serializers.ModelSerializer):
@@ -166,45 +135,6 @@ class ConcertListSerializer(serializers.ModelSerializer):
             'id', 'title', 'slug', 'stage_name', 'organizer_username',
             'start_time', 'end_time', 'status', 'is_published', 'total_sponsors'
         ]
-
-class UserRegistrationSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        write_only=True, required=True, validators=[validate_password], style={'input_type': 'password'}
-    )
-    password_confirm = serializers.CharField(
-        write_only=True, required=True, style={'input_type': 'password'}
-    )
-
-    class Meta:
-        model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'password', 'password_confirm']
-
-    def validate_email(self, value):
-        if value and User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("Użytkownik z tym adresem e-mail już istnieje.")
-        return value
-
-    def validate(self, attrs):
-        if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({"password_confirm": "Podane hasła nie są identyczne."})
-        return attrs
-
-    def create(self, validated_data):
-        validated_data.pop('password_confirm')
-        user = User.objects.create_user(
-            username=validated_data['username'],
-            email=validated_data.get('email', ''),
-            password=validated_data['password'],
-            first_name=validated_data.get('first_name', ''),
-            last_name=validated_data.get('last_name', '')
-        )
-        return user
-
-class CurrentUserSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'date_joined']
-        read_only_fields = ['id', 'username', 'date_joined']
 
 class TicketOrderSerializer(serializers.ModelSerializer):
     concert_title = serializers.CharField(source='ticket_tier.concert.title', read_only=True)

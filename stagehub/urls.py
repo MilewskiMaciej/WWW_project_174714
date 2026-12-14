@@ -23,7 +23,10 @@ from drf_spectacular.views import (
 )
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from django.views.generic import RedirectView
+
 urlpatterns = [
+    path('', RedirectView.as_view(url='/concerts/', permanent=False)),
     path('admin/', admin.site.urls),
     path('concerts/', include('concerts.urls')),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),

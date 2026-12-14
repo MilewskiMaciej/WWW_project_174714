@@ -10,6 +10,7 @@ from rest_framework import filters, mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from .filters import ConcertFilter
 from .models import Concert, Stage, TicketOrder
 from .pagination import StandardResultsSetPagination
 from .permissions import IsAdminOrReadOnly, IsOrganizerOrReadOnly, IsOrganizerRole
@@ -37,6 +38,7 @@ class StageViewSet(viewsets.ModelViewSet):
 class ConcertViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_class = ConcertFilter
     search_fields = ['title', 'stage__name', 'stage__location', 'sponsors__name']
     ordering_fields = ['start_time', 'created_at', 'stage__capacity']
     ordering = ['start_time']
@@ -82,6 +84,7 @@ class ConcertViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(upcoming, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(request=None)
     @action(detail=True, methods=['post'])
     def cancel_reservation(self, request, pk=None):
         concert = self.get_object()
@@ -93,7 +96,7 @@ class ConcertViewSet(viewsets.ModelViewSet):
         concert.is_published = False
         concert.save(update_fields=['status', 'is_published', 'updated_at'])
         return Response({
-            "message": f"Koncert został anulowany.",
+            "message": "Koncert został anulowany.",
             "status": concert.status
         }, status=status.HTTP_200_OK)
 
@@ -125,6 +128,7 @@ class ConcertViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'])
     def reschedule(self, request, pk=None):
+        concert_obj = self.get_object()
         raw_start = request.data.get('new_start_time')
         raw_end = request.data.get('new_end_time')
         if not raw_start or not raw_end:
@@ -141,6 +145,11 @@ class ConcertViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        if timezone.is_naive(new_start):
+            new_start = timezone.make_aware(new_start)
+        if timezone.is_naive(new_end):
+            new_end = timezone.make_aware(new_end)
+
         if new_start >= new_end or (new_end - new_start).total_seconds() < 7200:
             return Response(
                 {"error": "Koncert musi trwać co najmniej 2 godziny."},
@@ -153,7 +162,7 @@ class ConcertViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        concert_obj = self.get_object()
+        
         with transaction.atomic():
             stage = Stage.objects.select_for_update().get(pk=concert_obj.stage_id)
             concert = Concert.objects.select_for_update().get(pk=concert_obj.pk)
@@ -191,6 +200,11 @@ class ConcertViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'])
     def financial_report(self, request, pk=None):
         concert = self.get_object()
+        if not (request.user.is_staff or request.user.is_superuser or concert.organizer_id == request.user.id):
+            return Response(
+                {"detail": "Dostęp tylko dla organizatora tego koncertu lub administratora."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         sponsor_stats = concert.sponsors.aggregate(
             sponsors_count=Count('id'),
             total_sponsorship=Sum('sponsorship_amount')

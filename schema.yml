@@ -106,81 +106,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
-  /concerts/api/me/:
-    get:
-      operationId: concerts_api_me_retrieve
-      tags:
-      - concerts
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CurrentUser'
-          description: ''
-    put:
-      operationId: concerts_api_me_update
-      tags:
-      - concerts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CurrentUser'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CurrentUser'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CurrentUser'
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CurrentUser'
-          description: ''
-    patch:
-      operationId: concerts_api_me_partial_update
-      tags:
-      - concerts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedCurrentUser'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedCurrentUser'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedCurrentUser'
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CurrentUser'
-          description: ''
   /concerts/api/v1/concerts/:
     get:
       operationId: concerts_api_v1_concerts_list
       parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: is_published
+        schema:
+          type: boolean
+      - in: query
+        name: max_capacity
+        schema:
+          type: integer
+      - in: query
+        name: max_ticket_price
+        schema:
+          type: number
+      - in: query
+        name: min_capacity
+        schema:
+          type: integer
+      - in: query
+        name: min_ticket_price
+        schema:
+          type: number
       - name: ordering
         required: false
         in: query
         description: Which field to use when ordering the results.
         schema:
           type: string
+      - in: query
+        name: organizer
+        schema:
+          type: integer
       - name: page
         required: false
         in: query
@@ -199,6 +168,28 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: sponsor
+        schema:
+          type: string
+      - in: query
+        name: stage
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - CANCELLED
+          - COMPLETED
+          - CONFIRMED
+          - PLANNED
+        description: |-
+          * `PLANNED` - Zaplanowany
+          * `CONFIRMED` - Potwierdzony
+          * `CANCELLED` - Odwołany
+          * `COMPLETED` - Zakończony
       tags:
       - concerts
       security:
@@ -355,18 +346,6 @@ paths:
         required: true
       tags:
       - concerts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Concert'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Concert'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Concert'
-        required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -731,7 +710,7 @@ paths:
       responses:
         '204':
           description: No response body
-  /concerts/api/v1/summary:
+  /concerts/api/v1/summary/:
     get:
       operationId: concerts_api_v1_summary_retrieve
       summary: Statystyki platformy StageHub
@@ -897,39 +876,6 @@ components:
       - start_time
       - title
       - total_sponsors
-    CurrentUser:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        username:
-          type: string
-          readOnly: true
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        date_joined:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - date_joined
-      - id
-      - username
     LineupSlot:
       type: object
       properties:
@@ -1115,35 +1061,6 @@ components:
           format: date-time
           readOnly: true
           title: Ostatnia aktualizacja
-    PatchedCurrentUser:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        username:
-          type: string
-          readOnly: true
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        date_joined:
-          type: string
-          format: date-time
-          readOnly: true
     PatchedStage:
       type: object
       properties:
