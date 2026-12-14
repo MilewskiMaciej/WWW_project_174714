@@ -6,14 +6,19 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework import filters, permissions, status, viewsets
+from rest_framework import filters, mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from .models import Concert, Stage
+from .models import Concert, Stage, TicketOrder
 from .pagination import StandardResultsSetPagination
-from .permissions import IsAdminOrReadOnly, IsOrganizerOrReadOnly
-from .serializers import ConcertListSerializer, ConcertSerializer, StageSerializer
+from .permissions import IsAdminOrReadOnly, IsOrganizerOrReadOnly, IsOrganizerRole
+from .serializers import (
+    ConcertListSerializer,
+    ConcertSerializer,
+    StageSerializer,
+    TicketOrderSerializer,
+)
 
 
 class StageViewSet(viewsets.ModelViewSet):
@@ -62,9 +67,9 @@ class ConcertViewSet(viewsets.ModelViewSet):
         if self.action in ['list', 'retrieve', 'upcoming_highlights']:
             permission_classes = [permissions.AllowAny]
         elif self.action in ['create', 'my_organized']:
-            permission_classes = [permissions.IsAuthenticated]
+            permission_classes = [permissions.IsAuthenticated, IsOrganizerRole]
         else:
-            permission_classes = [permissions.IsAuthenticated, IsOrganizerOrReadOnly]
+            permission_classes = [permissions.IsAuthenticated, IsOrganizerRole, IsOrganizerOrReadOnly]
         return [permission() for permission in permission_classes]
     
     @action(detail=False, methods=['get'])
@@ -211,3 +216,21 @@ class ConcertViewSet(viewsets.ModelViewSet):
             "total_tickets_available": ticket_stats['total_tickets_available'] or 0,
             "average_ticket_price_pln": round(float(ticket_stats['avg_ticket_price'] or 0), 2),
         }, status=status.HTTP_200_OK)
+
+@extend_schema(tags=["Tickets"])
+class TicketOrderViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = TicketOrderSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False) or not self.request.user.is_authenticated:
+            return TicketOrder.objects.none()
+        qs = TicketOrder.objects.select_related('ticket_tier__concert', 'buyer')
+        if self.request.user.is_superuser or self.request.user.is_staff:
+            return qs
+        return qs.filter(buyer=self.request.user)

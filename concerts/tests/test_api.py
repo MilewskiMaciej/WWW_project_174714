@@ -7,11 +7,14 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from concerts.models import Concert, Sponsor, Stage
+from users.models import UserProfile
 
 
 class StageHubAPITestCase(APITestCase):
     def setUp(self):
         self.organizer = User.objects.create_user(username='organizer', password='SafePassword123!')
+        self.organizer.profile.role = UserProfile.Role.ORGANIZER
+        self.organizer.profile.save()
         self.other_user = User.objects.create_user(username='other_user', password='SafePassword123!')
         self.stage = Stage.objects.create(
             name="Ergo Arena",

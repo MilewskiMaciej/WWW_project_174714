@@ -180,3 +180,18 @@ class Sponsor(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.sponsorship_amount} PLN)"
+
+class TicketOrder(models.Model):
+    buyer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ticket_orders')
+    ticket_tier = models.ForeignKey('TicketTier', on_delete=models.PROTECT, related_name='orders')
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    total_price = models.DecimalField(max_digits=10, decimal_places=2, editable=False)
+    purchased_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-purchased_at']
+        verbose_name = 'Zamówienie biletu'
+        verbose_name_plural = 'Zamówienia biletów'
+
+    def __str__(self):
+        return f"{self.buyer.username} – {self.quantity}x {self.ticket_tier} ({self.total_price} PLN)"

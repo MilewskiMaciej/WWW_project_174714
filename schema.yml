@@ -5,6 +5,53 @@ info:
   description: Dokumentacja API do zarządzania scenami, koncertami, line-upem i sponsorami
     wydarzeń
 paths:
+  /api/me/:
+    get:
+      operationId: api_me_retrieve
+      description: Zwraca dane konta powiązanego z aktualnym tokenem JWT.
+      summary: Profil zalogowanego użytkownika
+      tags:
+      - Users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+  /api/register/:
+    post:
+      operationId: api_register_create
+      description: Tworzy nowe konto użytkownika w systemie StageHub. Dostępne publicznie.
+      summary: Rejestracja nowego użytkownika
+      tags:
+      - Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
   /api/token/:
     post:
       operationId: api_token_create
@@ -124,55 +171,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/CurrentUser'
           description: ''
-  /concerts/api/register/:
-    post:
-      operationId: concerts_api_register_create
-      tags:
-      - concerts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserRegistration'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/UserRegistration'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/UserRegistration'
-        required: true
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      - {}
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserRegistration'
-          description: ''
-  /concerts/api/v1/summary:
+  /concerts/api/v1/concerts/:
     get:
-      operationId: concerts_api_v1_summary_retrieve
-      summary: Statystyki platformy StageHub
-      tags:
-      - concerts
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /concerts/api/v1concerts/:
-    get:
-      operationId: concerts_api_v1concerts_list
+      operationId: concerts_api_v1_concerts_list
       parameters:
       - name: ordering
         required: false
@@ -212,7 +213,7 @@ paths:
                 $ref: '#/components/schemas/PaginatedConcertListList'
           description: ''
     post:
-      operationId: concerts_api_v1concerts_create
+      operationId: concerts_api_v1_concerts_create
       tags:
       - concerts
       requestBody:
@@ -237,9 +238,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Concert'
           description: ''
-  /concerts/api/v1concerts/{id}/:
+  /concerts/api/v1/concerts/{id}/:
     get:
-      operationId: concerts_api_v1concerts_retrieve
+      operationId: concerts_api_v1_concerts_retrieve
       parameters:
       - in: path
         name: id
@@ -261,7 +262,7 @@ paths:
                 $ref: '#/components/schemas/Concert'
           description: ''
     put:
-      operationId: concerts_api_v1concerts_update
+      operationId: concerts_api_v1_concerts_update
       parameters:
       - in: path
         name: id
@@ -294,7 +295,7 @@ paths:
                 $ref: '#/components/schemas/Concert'
           description: ''
     patch:
-      operationId: concerts_api_v1concerts_partial_update
+      operationId: concerts_api_v1_concerts_partial_update
       parameters:
       - in: path
         name: id
@@ -326,7 +327,7 @@ paths:
                 $ref: '#/components/schemas/Concert'
           description: ''
     delete:
-      operationId: concerts_api_v1concerts_destroy
+      operationId: concerts_api_v1_concerts_destroy
       parameters:
       - in: path
         name: id
@@ -342,9 +343,9 @@ paths:
       responses:
         '204':
           description: No response body
-  /concerts/api/v1concerts/{id}/cancel_reservation/:
+  /concerts/api/v1/concerts/{id}/cancel_reservation/:
     post:
-      operationId: concerts_api_v1concerts_cancel_reservation_create
+      operationId: concerts_api_v1_concerts_cancel_reservation_create
       parameters:
       - in: path
         name: id
@@ -376,9 +377,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Concert'
           description: ''
-  /concerts/api/v1concerts/{id}/financial_report/:
+  /concerts/api/v1/concerts/{id}/financial_report/:
     get:
-      operationId: concerts_api_v1concerts_financial_report_retrieve
+      operationId: concerts_api_v1_concerts_financial_report_retrieve
       description: Zwraca zagregowane dane ORM (Count, Sum, Avg) dotyczące sponsorów,
         gaży artystów i pul biletowych.
       summary: Raport finansowy i statystyczny koncertu
@@ -394,15 +395,14 @@ paths:
       security:
       - jwtAuth: []
       - cookieAuth: []
-      - {}
       responses:
         '200':
           description: Raport wygenerowany pomyślnie.
         '403':
           description: Dostęp tylko dla organizatora lub administratora.
-  /concerts/api/v1concerts/{id}/reschedule/:
+  /concerts/api/v1/concerts/{id}/reschedule/:
     post:
-      operationId: concerts_api_v1concerts_reschedule_create
+      operationId: concerts_api_v1_concerts_reschedule_create
       description: Zmienia start_time i end_time koncertu z blokadą sceny (select_for_update)
         w celu uniknięcia kolizji terminów.
       summary: Transakcyjna zmiana terminu koncertu
@@ -442,15 +442,14 @@ paths:
           description: Brak uprawnień.
         '409':
           description: Scena jest już zajęta w tym terminie.
-  /concerts/api/v1concerts/my_organized/:
+  /concerts/api/v1/concerts/my_organized/:
     get:
-      operationId: concerts_api_v1concerts_my_organized_retrieve
+      operationId: concerts_api_v1_concerts_my_organized_retrieve
       tags:
       - concerts
       security:
       - jwtAuth: []
       - cookieAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -458,9 +457,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Concert'
           description: ''
-  /concerts/api/v1concerts/upcoming_highlights/:
+  /concerts/api/v1/concerts/upcoming_highlights/:
     get:
-      operationId: concerts_api_v1concerts_upcoming_highlights_retrieve
+      operationId: concerts_api_v1_concerts_upcoming_highlights_retrieve
       tags:
       - concerts
       security:
@@ -474,9 +473,97 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConcertList'
           description: ''
-  /concerts/api/v1stages/:
+  /concerts/api/v1/orders/:
     get:
-      operationId: concerts_api_v1stages_list
+      operationId: concerts_api_v1_orders_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - Tickets
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketOrderList'
+          description: ''
+    post:
+      operationId: concerts_api_v1_orders_create
+      tags:
+      - Tickets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketOrder'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketOrder'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketOrder'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOrder'
+          description: ''
+  /concerts/api/v1/orders/{id}/:
+    get:
+      operationId: concerts_api_v1_orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Zamówienie biletu.
+        required: true
+      tags:
+      - Tickets
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOrder'
+          description: ''
+  /concerts/api/v1/stages/:
+    get:
+      operationId: concerts_api_v1_stages_list
       parameters:
       - name: ordering
         required: false
@@ -515,7 +602,7 @@ paths:
                 $ref: '#/components/schemas/PaginatedStageList'
           description: ''
     post:
-      operationId: concerts_api_v1stages_create
+      operationId: concerts_api_v1_stages_create
       tags:
       - concerts
       requestBody:
@@ -540,9 +627,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Stage'
           description: ''
-  /concerts/api/v1stages/{id}/:
+  /concerts/api/v1/stages/{id}/:
     get:
-      operationId: concerts_api_v1stages_retrieve
+      operationId: concerts_api_v1_stages_retrieve
       parameters:
       - in: path
         name: id
@@ -563,7 +650,7 @@ paths:
                 $ref: '#/components/schemas/Stage'
           description: ''
     put:
-      operationId: concerts_api_v1stages_update
+      operationId: concerts_api_v1_stages_update
       parameters:
       - in: path
         name: id
@@ -596,7 +683,7 @@ paths:
                 $ref: '#/components/schemas/Stage'
           description: ''
     patch:
-      operationId: concerts_api_v1stages_partial_update
+      operationId: concerts_api_v1_stages_partial_update
       parameters:
       - in: path
         name: id
@@ -628,7 +715,7 @@ paths:
                 $ref: '#/components/schemas/Stage'
           description: ''
     delete:
-      operationId: concerts_api_v1stages_destroy
+      operationId: concerts_api_v1_stages_destroy
       parameters:
       - in: path
         name: id
@@ -644,6 +731,24 @@ paths:
       responses:
         '204':
           description: No response body
+  /concerts/api/v1/summary:
+    get:
+      operationId: concerts_api_v1_summary_retrieve
+      summary: Statystyki platformy StageHub
+      tags:
+      - concerts
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
 components:
   schemas:
     Concert:
@@ -906,6 +1011,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Stage'
+    PaginatedTicketOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketOrder'
     PatchedConcert:
       type: object
       properties:
@@ -1050,6 +1178,40 @@ components:
           format: date-time
           readOnly: true
           title: Data utworzenia
+    Register:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+        password2:
+          type: string
+          writeOnly: true
+          title: Potwierdź hasło
+      required:
+      - email
+      - id
+      - password
+      - password2
+      - username
     Sponsor:
       type: object
       properties:
@@ -1060,7 +1222,7 @@ components:
           type: string
           title: Nazwa sponsora
           maxLength: 100
-        cost:
+        sponsorship_amount:
           type: string
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
@@ -1121,6 +1283,41 @@ components:
         * `CONFIRMED` - Potwierdzony
         * `CANCELLED` - Odwołany
         * `COMPLETED` - Zakończony
+    TicketOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        ticket_tier:
+          type: integer
+        concert_title:
+          type: string
+          readOnly: true
+        tier_name:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        total_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        purchased_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - concert_title
+      - id
+      - purchased_at
+      - ticket_tier
+      - tier_name
+      - total_price
     TicketTier:
       type: object
       properties:
@@ -1188,7 +1385,7 @@ components:
       required:
       - access
       - refresh
-    UserRegistration:
+    UserProfile:
       type: object
       properties:
         id:
@@ -1196,34 +1393,42 @@ components:
           readOnly: true
         username:
           type: string
+          readOnly: true
           description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
             only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
         email:
+          type: string
+          format: email
+          readOnly: true
           title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
         first_name:
           type: string
-          maxLength: 150
+          readOnly: true
         last_name:
           type: string
-          maxLength: 150
-        password:
+          readOnly: true
+        role:
           type: string
-          writeOnly: true
-        password_confirm:
-          type: string
-          writeOnly: true
+          readOnly: true
+        is_staff:
+          type: boolean
+          readOnly: true
+          title: Staff status
+          description: Designates whether the user can log into this admin site.
+        is_superuser:
+          type: boolean
+          readOnly: true
+          title: Superuser status
+          description: Designates that this user has all permissions without explicitly
+            assigning them.
       required:
+      - email
+      - first_name
       - id
-      - password
-      - password_confirm
+      - is_staff
+      - is_superuser
+      - last_name
+      - role
       - username
   securitySchemes:
     cookieAuth:

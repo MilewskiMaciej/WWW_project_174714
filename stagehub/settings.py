@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'concerts.apps.ConcertsConfig',
     'django_filters',
     'drf_spectacular',
+    'users',
 ]
 
 MIDDLEWARE = [

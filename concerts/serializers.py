@@ -3,10 +3,11 @@ from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Artist, Concert, LineupSlot, Sponsor, Stage, TicketTier
+from .models import Artist, Concert, LineupSlot, Sponsor, Stage, TicketOrder, TicketTier
 
 
 class StageManualSerializer(serializers.Serializer):
@@ -204,3 +205,43 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name', 'date_joined']
         read_only_fields = ['id', 'username', 'date_joined']
+
+class TicketOrderSerializer(serializers.ModelSerializer):
+    concert_title = serializers.CharField(source='ticket_tier.concert.title', read_only=True)
+    tier_name = serializers.CharField(source='ticket_tier.name', read_only=True)
+
+    class Meta:
+        model = TicketOrder
+        fields = ['id', 'ticket_tier', 'concert_title', 'tier_name', 'quantity', 'total_price', 'purchased_at']
+        read_only_fields = ['id', 'total_price', 'purchased_at']
+
+    def create(self, validated_data):
+        quantity = validated_data['quantity']
+        tier_id = validated_data['ticket_tier'].id
+        buyer = self.context['request'].user
+
+        with transaction.atomic():
+            tier = TicketTier.objects.select_for_update().select_related('concert').get(pk=tier_id)
+
+            if not tier.concert.is_published:
+                raise serializers.ValidationError("Nie można kupić biletów na nieopublikowany koncert.")
+
+            if tier.concert.status in ['CANCELLED', 'COMPLETED']:
+                raise serializers.ValidationError(
+                    f"Nie można kupić biletów — koncert ma status: {tier.concert.get_status_display()}."
+                )
+
+            if tier.quantity_available < quantity:
+                raise serializers.ValidationError(
+                    f"Brak wystarczającej liczby biletów. Pozostało w puli: {tier.quantity_available}."
+                )
+
+            tier.quantity_available -= quantity
+            tier.save(update_fields=['quantity_available'])
+
+            return TicketOrder.objects.create(
+                buyer=buyer,
+                ticket_tier=tier,
+                quantity=quantity,
+                total_price=tier.price * quantity,
+            )
